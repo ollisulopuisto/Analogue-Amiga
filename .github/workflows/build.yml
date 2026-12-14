@@ -3,13 +3,14 @@ name: Build Amiga Core and Release
 on:
   push:
     branches: [ main, feature/** ]
-    # The Quartus compile only depends on the FPGA sources and packaging
-    # inputs. Firmware-only (src/MPUBIOS), menu JSON, test or doc changes
-    # cannot change the bitstream, so skip the ~2h compile for those pushes.
+    # Package inputs and MPU firmware are included in the release zip, so
+    # changes to either must rebuild the release artifact alongside the bitstream.
     # pull_request stays unfiltered: every PR to main still gets a full
     # build before merge, and workflow_dispatch allows a manual run anytime.
     paths:
       - 'src/fpga/**'
+      - 'src/MPUBIOS/**'
+      - 'dist/**'
       - 'utils/**'
       - 'Dockerfile'
       - '.github/workflows/build.yml'
@@ -69,7 +70,7 @@ jobs:
 
   build-fpga:
     name: Compile FPGA Core (Quartus)
-    needs: [quartus-cache]
+    needs: [quartus-cache, test-and-build-mpu]
     runs-on: ubuntu-22.04
     timeout-minutes: 180
     steps:
@@ -77,6 +78,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      - name: Download MPU BIOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: amiga_mpu_bios
+          path: mpu-bios-artifact
 
       - name: Free disk space
         run: |
@@ -116,13 +123,17 @@ jobs:
           rm -rf ${STAGING}
           cp -r ${DIST} ${STAGING}
 
-          python3 utils/reverse-bits.py src/fpga/output_files/ap_core.rbf ${STAGING}/Cores/Mazamars312.Amiga/bitstream.rbf_r
+          cp mpu-bios-artifact/amiga_mpu_bios.bin ${STAGING}/Assets/amiga/Mazamars312.Amiga/amiga_mpu_bios.bin
+          cp mpu-bios-artifact/amiga_mpu_bios.bin ${STAGING}/Cores/Mazamars312.Amiga/amiga_mpu_bios.bin
+          rm -rf ${STAGING}/assets
+          rm -f ${STAGING}/dist.rar ${STAGING}/Cores/Mazamars312.Amiga/bitstream.rbf_r
+          find ${STAGING} -name .DS_Store -delete
           python3 utils/reverse-bits.py src/fpga/output_files/ap_core.rbf ${STAGING}/Cores/Mazamars312.Amiga/Bitstream.rbf_r
           sed -i "s/\"version\": \".*\"/\"version\": \"${VERSION}\"/" ${STAGING}/Cores/Mazamars312.Amiga/core.json
           sed -i "s/\"date_release\": \".*\"/\"date_release\": \"${DATE}\"/" ${STAGING}/Cores/Mazamars312.Amiga/core.json
 
           pushd ${STAGING}
-          zip -r ../Amiga-Pocket.zip .
+          zip -r ../Amiga-Pocket.zip Assets Cores Settings platforms
           popd
           ls -lh Amiga-Pocket.zip
 
