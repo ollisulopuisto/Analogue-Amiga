@@ -22,5 +22,7 @@ for result in "$work"/*.exit; do
     name="$(basename "$result" .exit)"
     if [ "$(cat "$result")" = 0 ]; then echo "PASS $name"; else echo "FAIL $name"; cat "$work/$name.log"; failures=$((failures + 1)); fi
 done
-python3 tests/test_reverse_bits.py || failures=$((failures + 1))
+for test in test_reverse_bits test_pocket_package; do
+    python3 "tests/$test.py" || failures=$((failures + 1))
+done
 [ "$failures" -eq 0 ]

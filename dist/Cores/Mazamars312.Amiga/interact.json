@@ -54,6 +54,76 @@
         }
       },
       {
+        "name": "System Configuration",
+        "id": 127,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "address": "0xf0000008",
+        "defaultval": 6,
+        "mask": "0xFFFFFFEC",
+        "options": [
+          { "value": "0x0000", "name": "ECS/PAL/Std" },
+          { "value": "0x0002", "name": "ECS/NTSC/Std" },
+          { "value": "0x0001", "name": "ECS/PAL/Turbo" },
+          { "value": "0x0003", "name": "ECS/NTSC/Turbo" },
+          { "value": "0x0010", "name": "AGA/PAL/Std" },
+          { "value": "0x0012", "name": "AGA/NTSC/Std" },
+          { "value": "0x0011", "name": "AGA/PAL/Turbo" },
+          { "value": "0x0013", "name": "AGA/NTSC/Turbo" }
+        ]
+      },
+      {
+        "name": "CPU Type",
+        "id": 128,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "address": "0xf000000c",
+        "defaultval": 3,
+        "mask": "0xFFFFfff8",
+        "options": [
+          { "value": "0x0000", "name": "68000 CPU" },
+          { "value": "0x0001", "name": "68010 CPU" },
+          { "value": "0x0003", "name": "68020 CPU - No Cache" },
+          { "value": "0x0007", "name": "68020 CPU - Cache" }
+        ]
+      },
+      {
+        "name": "Memory: Chip",
+        "id": 129,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "address": "0xf0000010",
+        "defaultval": 3,
+        "mask": "0xFFFFfffc",
+        "options": [
+          { "value": "0x00", "name": "512 kB" },
+          { "value": "0x01", "name": "1 MB" },
+          { "value": "0x02", "name": "1.5 MB" },
+          { "value": "0x03", "name": "2 MB" }
+        ]
+      },
+      {
+        "name": "Memory: Fast",
+        "id": 131,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "address": "0xf0000010",
+        "defaultval": 5,
+        "mask": "0xFFFFff8f",
+        "options": [
+          { "value": "0x0000", "name": "None" },
+          { "value": "0x0010", "name": "2 MB" },
+          { "value": "0x0020", "name": "4 MB" },
+          { "value": "0x0030", "name": "8 MB" },
+          { "value": "0x0040", "name": "16 MB" },
+          { "value": "0x0050", "name": "32 MB" }
+        ]
+      },
+      {
         "name": "Floppy Drives",
         "id": 122,
         "type": "list",
