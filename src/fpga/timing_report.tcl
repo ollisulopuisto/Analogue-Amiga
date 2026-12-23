@@ -9,7 +9,7 @@ set out output_files/timing_paths.rpt
 report_clock_transfers -setup -file $out
 report_sdc -ignored -append -file $out
 foreach check {setup hold recovery removal} {
-    report_timing -$check -npaths 200 -less_than_slack 0 -pairs_only -detail summary -append -file $out
+    report_timing -$check -npaths 3000 -less_than_slack 0 -pairs_only -detail summary -append -file $out
 }
 report_timing -setup -npaths 3 -less_than_slack 0 -detail full_path -append -file $out
 report_timing -setup -false_path -npaths 1500 -pairs_only -detail summary -append -file $out

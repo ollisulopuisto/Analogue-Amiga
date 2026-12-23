@@ -33,6 +33,14 @@ class TimingConstraints(unittest.TestCase):
             self.assertRegex(SDC, r"set_output_delay[^\n]*\b" + ports + r"\b")
         self.assertRegex(SDC, r"set_input_delay[^\n]*\bdram_dq\b")
 
+    def test_memory_clock_follows_its_register(self):
+        self.assertRegex(SDC, r"create_generated_clock[^\n]*get_registers \{[^}]*\|sd_clk\}\]")
+
+    def test_no_logic_analyser_in_the_build(self):
+        qsf = (FPGA / "ap_core.qsf").read_text()
+        self.assertNotIn("ENABLE_SIGNALTAP ON", qsf)
+        self.assertNotIn("auto_signaltap", qsf)
+
     def test_rules_are_read_once(self):
         qsf = (FPGA / "ap_core.qsf").read_text()
         self.assertIn('read_sdc "core/core_constraints.sdc"', (FPGA / "apf/apf_constraints.sdc").read_text())
