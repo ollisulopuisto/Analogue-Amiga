@@ -40,6 +40,9 @@ class TimingConstraints(unittest.TestCase):
         qsf = (FPGA / "ap_core.qsf").read_text()
         for name, pin in (("FAST_INPUT_REGISTER", "dram_dq[*]"), ("FAST_OUTPUT_ENABLE_REGISTER", "dram_dq[*]"), ("FAST_OUTPUT_REGISTER", "dram_clk")):
             self.assertIn(f"-name {name} ON -to {pin}", qsf)
+        # The address has time to spare at the pin and none before the register.
+        for pin in ("dram_a[*]", "dram_ba[*]"):
+            self.assertNotIn(f"-name FAST_OUTPUT_REGISTER ON -to {pin}", qsf)
 
     def test_registers_facing_the_cpu_stay_put(self):
         # Retiming moved the hit logic behind these, into the CPU's path.

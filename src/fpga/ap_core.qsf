@@ -429,8 +429,6 @@ set_instance_assignment -name IO_STANDARD "1.8 V" -to port_tran_so
 set_instance_assignment -name IO_STANDARD "1.8 V" -to port_ir_tx
 set_instance_assignment -name IO_STANDARD "1.8 V" -to port_ir_rx
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_clk
-set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_a[*]
-set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_ba[*]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_dqm[*]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_dq[*]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_ras_n
