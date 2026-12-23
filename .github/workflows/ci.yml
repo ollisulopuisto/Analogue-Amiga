@@ -13,7 +13,9 @@ jobs:
       - name: Run tests
         run: make -C src/MPUBIOS/drivers/KMIO/test test
       - name: Firmware and helper tests (host)
-        run: tests/run_host_tests.sh
+        run: |
+          sudo apt-get update && sudo apt-get install -y iverilog
+          tests/run_host_tests.sh
 
   firmware-build:
     name: MPU firmware build (riscv32)

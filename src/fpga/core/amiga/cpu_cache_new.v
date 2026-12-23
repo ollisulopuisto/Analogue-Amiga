@@ -30,8 +30,8 @@ module cpu_cache_new
   input             cpu_ir,         // cpu instruction read
   input             cpu_dr,         // cpu data read
   input      [15:0] cpu_dat_w,      // cpu write data
-  output reg [15:0] cpu_dat_r,      // cpu read data
-  output reg        cpu_ack,        // cpu acknowledge
+  output     [15:0] cpu_dat_r,      // cpu read data
+  (* dont_retime *) output reg        cpu_ack,        // cpu acknowledge
 
   // writebuffer
   output reg        wb_en,          // writebuffer enable
@@ -67,7 +67,8 @@ reg         cpu_sm_dram0_we;
 reg         cpu_sm_dram1_we;
 reg   [1:0] cpu_sm_bs;
 reg  [15:0] cpu_sm_mem_dat_w;
-reg  [39:0] cpu_sm_tag_dat_w;
+reg  [39:0] cpu_sm_itag_dat_w;
+reg  [39:0] cpu_sm_dtag_dat_w;
 reg         cpu_sm_id;
 reg         cpu_sm_ilru;
 reg         cpu_sm_dlru;
@@ -207,6 +208,19 @@ localparam [3:0]
 
 //// cpu side ////
 
+// Read data. The four ways' words are registered as they come out of the RAMs
+// and the hits pick one after the register: comparing the tags and choosing
+// among 16-bit words in one clock was too long. dont_retime: the register
+// stays between the two halves.
+(* dont_retime *) reg [15:0] rd_iram0, rd_iram1, rd_dram0, rd_dram1;
+(* dont_retime *) reg  [1:0] rd_sel;
+assign cpu_dat_r = rd_sel[1] ? (rd_sel[0] ? rd_dram1 : rd_dram0) : (rd_sel[0] ? rd_iram1 : rd_iram0);
+
+wire hit_i0 = itag0_match && itag0_valid;
+wire hit_i1 = itag1_match && itag1_valid;
+wire hit_d0 = dtag0_match && dtag0_valid;
+wire hit_d1 = dtag1_match && dtag1_valid;
+
 // cpu cache control
 always @ (posedge clk) begin
 	if (rst) cc_clr_r <= 2'd0;
@@ -303,34 +317,19 @@ always @ (posedge clk) begin
         else wb_en <= 1'b1;
       end
       CPU_SM_READ : begin
+        rd_iram0 <= idram0_cpu_dat_r;
+        rd_iram1 <= idram1_cpu_dat_r;
+        rd_dram0 <= ddram0_cpu_dat_r;
+        rd_dram1 <= ddram1_cpu_dat_r;
+        // instruction cache first, way 0 first
+        rd_sel <= {!hit_i0 && !hit_i1, !hit_i0 && (hit_i1 || !hit_d0)};
         // on hit update LRU flag in tag memory
-        if (cc_en && itag0_match && itag0_valid) begin
-          // data is already in instruction cache way 0
-          cpu_dat_r <= idram0_cpu_dat_r;
+        cpu_sm_itag_dat_w <= {!hit_i0, itram_cpu_dat_r[38:0]};
+        cpu_sm_dtag_dat_w <= {!hit_d0, dtram_cpu_dat_r[38:0]};
+        if (cc_en && (hit_i0 || hit_i1 || hit_d0 || hit_d1)) begin
           cpu_ack <= 1'b1;
-          cpu_sm_itag_we <= 1'b1;
-          cpu_sm_tag_dat_w <= {1'b0, itram_cpu_dat_r[38:0]};
-          cpu_sm_state <= CPU_SM_WAIT;
-        end else if (cc_en && itag1_match && itag1_valid) begin
-          // data is already in instruction cache way 1
-          cpu_dat_r <= idram1_cpu_dat_r;
-          cpu_ack <= 1'b1;
-          cpu_sm_itag_we <= 1'b1;
-          cpu_sm_tag_dat_w <= {1'b1, itram_cpu_dat_r[38:0]};
-          cpu_sm_state <= CPU_SM_WAIT;
-        end else if (cc_en && dtag0_match && dtag0_valid) begin
-          // data is already in data cache way 0
-          cpu_dat_r <= ddram0_cpu_dat_r;
-          cpu_ack <= 1'b1;
-          cpu_sm_dtag_we <= 1'b1;
-          cpu_sm_tag_dat_w <= {1'b0, dtram_cpu_dat_r[38:0]};
-          cpu_sm_state <= CPU_SM_WAIT;
-        end else if (cc_en && dtag1_match && dtag1_valid) begin
-          // data is already in data cache way 1
-          cpu_dat_r <= ddram1_cpu_dat_r;
-          cpu_ack <= 1'b1;
-          cpu_sm_dtag_we <= 1'b1;
-          cpu_sm_tag_dat_w <= {1'b1, dtram_cpu_dat_r[38:0]};
+          cpu_sm_itag_we <= hit_i0 || hit_i1;
+          cpu_sm_dtag_we <= !hit_i0 && !hit_i1;
           cpu_sm_state <= CPU_SM_WAIT;
         end else begin
           // on miss fetch data from SDRAM
@@ -349,25 +348,25 @@ always @ (posedge clk) begin
         end else begin
           sdr_read_req <= 1'b0;
           // read data to cpu
-          cpu_dat_r <= sdr_dat_r;
+          rd_iram0 <= sdr_dat_r;
+          rd_iram1 <= sdr_dat_r;
+          rd_dram0 <= sdr_dat_r;
+          rd_dram1 <= sdr_dat_r;
           cpu_ack <= 1'b1;
           if (cache_inhibit) begin
             // don't update cache if caching is inhibited
             cpu_sm_state <= CPU_SM_FILLW;
           end else begin      
             // update tag ram
-            if (cpu_ir) begin
-              if (itag_lru) begin
-                cpu_sm_tag_dat_w <= {1'b0, 1'b1, itram_cpu_dat_r[37], 1'b0, itram_cpu_dat_r[35:18], cpu_adr_tag};
-              end else begin
-                cpu_sm_tag_dat_w <= {1'b1, itram_cpu_dat_r[38], 1'b1, 1'b0, cpu_adr_tag, itram_cpu_dat_r[17: 0]};
-              end
+            if (itag_lru) begin
+              cpu_sm_itag_dat_w <= {1'b0, 1'b1, itram_cpu_dat_r[37], 1'b0, itram_cpu_dat_r[35:18], cpu_adr_tag};
             end else begin
-              if (dtag_lru) begin
-                cpu_sm_tag_dat_w <= {1'b0, 1'b1, dtram_cpu_dat_r[37], 1'b0, dtram_cpu_dat_r[35:18], cpu_adr_tag};
-              end else begin
-                cpu_sm_tag_dat_w <= {1'b1, dtram_cpu_dat_r[38], 1'b1, 1'b0, cpu_adr_tag, dtram_cpu_dat_r[17: 0]};
-              end
+              cpu_sm_itag_dat_w <= {1'b1, itram_cpu_dat_r[38], 1'b1, 1'b0, cpu_adr_tag, itram_cpu_dat_r[17: 0]};
+            end
+            if (dtag_lru) begin
+              cpu_sm_dtag_dat_w <= {1'b0, 1'b1, dtram_cpu_dat_r[37], 1'b0, dtram_cpu_dat_r[35:18], cpu_adr_tag};
+            end else begin
+              cpu_sm_dtag_dat_w <= {1'b1, dtram_cpu_dat_r[38], 1'b1, 1'b0, cpu_adr_tag, dtram_cpu_dat_r[17: 0]};
             end
             cpu_sm_itag_we <=  cpu_ir;
             cpu_sm_dtag_we <= !cpu_ir;
@@ -515,7 +514,7 @@ end
 // instruction tag ram
 assign itram_cpu_adr    = cpu_adr_idx;
 assign itram_cpu_we     = cpu_sm_itag_we;
-assign itram_cpu_dat_w  = cpu_sm_tag_dat_w;
+assign itram_cpu_dat_w  = cpu_sm_itag_dat_w;
 assign itag0_match      = (cpu_adr_tag == itram_cpu_dat_r[17:0]);
 assign itag1_match      = (cpu_adr_tag == itram_cpu_dat_r[35:18]);
 assign itag_lru         = itram_cpu_dat_r[39];
@@ -595,7 +594,7 @@ dpram_be_1024x16 idram1 (
 // data tag ram
 assign dtram_cpu_adr    = cpu_adr_idx;
 assign dtram_cpu_we     = cpu_sm_dtag_we;
-assign dtram_cpu_dat_w  = cpu_sm_tag_dat_w;
+assign dtram_cpu_dat_w  = cpu_sm_dtag_dat_w;
 assign dtag0_match      = (cpu_adr_tag == dtram_cpu_dat_r[17:0]);
 assign dtag1_match      = (cpu_adr_tag == dtram_cpu_dat_r[35:18]);
 assign dtag_lru         = dtram_cpu_dat_r[39];

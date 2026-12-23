@@ -143,7 +143,7 @@ always @ (posedge sysclk) begin
 end
 
 // write buffer, enables CPU to continue while a write is in progress
-reg        write_ena;
+(* dont_retime *) reg        write_ena;
 reg        write_req;
 reg        write_ack;
 reg  [1:0] write_dqm;
