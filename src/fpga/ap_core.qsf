@@ -428,6 +428,16 @@ set_instance_assignment -name IO_STANDARD "1.8 V" -to scal_audadc
 set_instance_assignment -name IO_STANDARD "1.8 V" -to port_tran_so
 set_instance_assignment -name IO_STANDARD "1.8 V" -to port_ir_tx
 set_instance_assignment -name IO_STANDARD "1.8 V" -to port_ir_rx
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_clk
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_a[*]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_ba[*]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_dqm[*]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_dq[*]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_ras_n
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_cas_n
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_we_n
+set_instance_assignment -name FAST_OUTPUT_ENABLE_REGISTER ON -to dram_dq[*]
+set_instance_assignment -name FAST_INPUT_REGISTER ON -to dram_dq[*]
 set_instance_assignment -name IO_STANDARD "1.8 V" -to dram_we_n
 set_instance_assignment -name IO_STANDARD "1.8 V" -to dram_ras_n
 set_instance_assignment -name IO_STANDARD "1.8 V" -to dram_dq[0]
@@ -765,6 +775,7 @@ set_global_assignment -name VERILOG_FILE core/amiga/minimig_bankmapper.v
 set_global_assignment -name VERILOG_FILE core/amiga/minimig.v
 set_global_assignment -name VERILOG_FILE core/amiga/gary.v
 set_global_assignment -name VERILOG_FILE core/amiga/fastchip.v
+set_global_assignment -name VERILOG_FILE core/amiga/ram_request.v
 set_global_assignment -name VERILOG_FILE core/amiga/cpu_wrapper.v
 set_global_assignment -name VERILOG_FILE core/amiga/cart.v
 set_global_assignment -name VERILOG_FILE core/amiga/amiga_clk.v

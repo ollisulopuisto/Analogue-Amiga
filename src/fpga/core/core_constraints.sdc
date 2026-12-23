@@ -29,13 +29,17 @@ set_clock_groups -asynchronous \
 # - cck: the same slot timing; it selects the chip bus owner on that path.
 # - CPU: ram_cs is held off for the first clock (cyc) and is registered, so the
 #   cache and write buffer look at the CPU's address and data from the second.
-# ram_cs itself is not relaxed. Same rules as Minimig-AGA_MiSTer.
+# - CPU to ram_request: the request is checked again when it is used
+#   (ram_request.v), so one read too early does no harm.
+# Same rules as Minimig-AGA_MiSTer.
 set_multicycle_path -setup 2 -from [get_registers {*|minimig:minimig|*}] -to [get_registers {*|sdram_ctrl:ram1|*}]
 set_multicycle_path -hold  1 -from [get_registers {*|minimig:minimig|*}] -to [get_registers {*|sdram_ctrl:ram1|*}]
 set_multicycle_path -setup 2 -from [get_registers {*|amiga_clk:amiga_clk|cck}] -to [get_registers {*|sdram_ctrl:ram1|*}]
 set_multicycle_path -hold  1 -from [get_registers {*|amiga_clk:amiga_clk|cck}] -to [get_registers {*|sdram_ctrl:ram1|*}]
 set_multicycle_path -setup 2 -from [get_registers {*|cpu_wrapper:cpu_wrapper|*:cpu_inst_*|*}] -to [get_registers {*|sdram_ctrl:ram1|*}]
 set_multicycle_path -hold  1 -from [get_registers {*|cpu_wrapper:cpu_wrapper|*:cpu_inst_*|*}] -to [get_registers {*|sdram_ctrl:ram1|*}]
+set_multicycle_path -setup 2 -from [get_registers {*|cpu_wrapper:cpu_wrapper|*:cpu_inst_*|*}] -to [get_registers {*|ram_request:ram_request|cs_q}]
+set_multicycle_path -hold  1 -from [get_registers {*|cpu_wrapper:cpu_wrapper|*:cpu_inst_*|*}] -to [get_registers {*|ram_request:ram_request|cs_q}]
 
 # Memory chip. Outputs
 # change with its falling edge, one memory clock before the chip samples them.

@@ -1026,7 +1026,7 @@ wire cpu_type = cpucfg[1];
 reg  cpu_ph1;
 reg  cpu_ph2;
 reg  cyc;
-reg ram_cs;
+wire ram_cs;
 
 always @(posedge clk_114) begin
 	reg [3:0] div;
@@ -1053,9 +1053,17 @@ always @(posedge clk_114) begin
 			endcase
 		end
 	end
-
-	ram_cs <= ~(ram_ready & cyc & cpu_type) & ram_sel;
 end
+
+ram_request ram_request
+(
+	.clk      (clk_114         ),
+	.ready    (ram_ready       ),
+	.cyc      (cyc             ),
+	.cpu_type (cpu_type        ),
+	.sel      (ram_sel         ),
+	.cs       (ram_cs          )
+);
 
 cpu_wrapper cpu_wrapper
 (

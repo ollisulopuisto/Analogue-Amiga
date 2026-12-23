@@ -36,6 +36,11 @@ class TimingConstraints(unittest.TestCase):
     def test_memory_clock_follows_its_register(self):
         self.assertRegex(SDC, r"create_generated_clock[^\n]*get_registers \{[^}]*\|sd_clk\}\]")
 
+    def test_memory_pins_use_their_own_registers(self):
+        qsf = (FPGA / "ap_core.qsf").read_text()
+        for name, pin in (("FAST_INPUT_REGISTER", "dram_dq[*]"), ("FAST_OUTPUT_ENABLE_REGISTER", "dram_dq[*]"), ("FAST_OUTPUT_REGISTER", "dram_clk")):
+            self.assertIn(f"-name {name} ON -to {pin}", qsf)
+
     def test_no_logic_analyser_in_the_build(self):
         qsf = (FPGA / "ap_core.qsf").read_text()
         self.assertNotIn("ENABLE_SIGNALTAP ON", qsf)

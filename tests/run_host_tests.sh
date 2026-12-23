@@ -25,4 +25,8 @@ done
 for test in test_reverse_bits test_pocket_package test_timing_constraints test_check_timing; do
     python3 "tests/$test.py" || failures=$((failures + 1))
 done
+if iverilog -g2005 -o "$work/ram_request" tests/rtl/ram_request_tb.v src/fpga/core/amiga/ram_request.v &&
+    vvp -n "$work/ram_request" | tee "$work/ram_request.log" && grep -q "ram_request: PASS" "$work/ram_request.log"; then :; else
+    echo "FAIL ram_request"; failures=$((failures + 1))
+fi
 [ "$failures" -eq 0 ]

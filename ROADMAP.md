@@ -6,11 +6,11 @@ Machine profiles and acceleration: see AMIGA_MODEL_AND_ACCELERATION_PLAN.md.
 
 - v26.12.23.1: AmigaVision boot on a fresh install, Workbench boot and large file copies from a hard disk image,
   the on-screen keyboard, the mouse toggle.
+- v26.12.23.2: everything that uses memory, with the 68000 and the 68020 (new memory pin registers and request check).
 
 ## Known gaps
 
-- Timing: the CPU's memory request (`ram_cs`) needs up to 12.6 ns and has 8.8; it is not relaxed in the rules.
-  A real fix changes how the request is registered.
+- Timing: the path from the memory cache back to the 68020 missed by up to 0.8 ns in the last measured build.
 - Timing: go through `timing_paths.rpt` from the build. Paths that still miss,
   and signals between clk_74a and the system clock that have no synchroniser.
 - A failed write to the SD card is not reported to the Amiga.

@@ -9,6 +9,10 @@ Changes of this fork, newest first. Upstream is Mazamars312/Analogue-Amiga.
   clocks were compared and the build tool worked on the wrong paths.
 - The logic analyser left in upstream's project is no longer built into the
   core, which frees space.
+- The memory chip's pins use the registers in the pins, as Minimig on MiSTer
+  does. Data read from it could arrive too late before.
+- A memory request of the 68020 that is read while its address is still
+  settling no longer reaches the memory controller.
 - The build fails when a timing rule is dropped, warns when timing is missed
   and lists the paths concerned.
 
