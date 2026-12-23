@@ -10,7 +10,7 @@ Machine profiles and acceleration: see AMIGA_MODEL_AND_ACCELERATION_PLAN.md.
 
 ## Known gaps
 
-- Timing: the path from the memory cache back to the 68020 missed by 1.1 ns before its registers were pinned; see the build's report.
+- Timing: the path from the memory cache back to the 68020 and the cache's hit check were too long; both rebuilt in v26.12.23.2, see the build's report.
 - Timing: go through `timing_paths.rpt` from the build. Paths that still miss,
   and signals between clk_74a and the system clock that have no synchroniser.
 - A failed write to the SD card is not reported to the Amiga.

@@ -42,8 +42,8 @@ class TimingConstraints(unittest.TestCase):
             self.assertIn(f"-name {name} ON -to {pin}", qsf)
 
     def test_registers_facing_the_cpu_stay_put(self):
-        # Retiming moved the hit logic behind cpu_dat_r, into the CPU's path.
-        for file, reg in (("cpu_cache_new.v", "cpu_dat_r"), ("cpu_cache_new.v", "cpu_ack"), ("sdram_ctrl.v", "write_ena")):
+        # Retiming moved the hit logic behind these, into the CPU's path.
+        for file, reg in (("cpu_cache_new.v", "rd_iram0"), ("cpu_cache_new.v", "cpu_ack"), ("sdram_ctrl.v", "write_ena")):
             text = (FPGA / "core/amiga" / file).read_text(errors="replace")
             self.assertRegex(text, r"\(\* dont_retime \*\)[^\n;,]*\b" + reg + r"\b")
 

@@ -13,6 +13,8 @@ Changes of this fork, newest first. Upstream is Mazamars312/Analogue-Amiga.
   does. Data read from it could arrive too late before.
 - A memory request of the 68020 that is read while its address is still
   settling no longer reaches the memory controller.
+- The memory cache picks its data after the register that feeds the 68020, so
+  it arrives in time. No access takes longer.
 - The build fails when a timing rule is dropped, warns when timing is missed
   and lists the paths concerned.
 
