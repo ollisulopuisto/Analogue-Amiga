@@ -192,7 +192,7 @@ void guess_geometry(hdfTYPE *hdf)
 	for (int i = 0; i < 16; ++i)
 	{
 		struct RigidDiskBlock *rdb = (struct RigidDiskBlock *)sector_buffer;
-		dataslot_read(hdf->dataslot, (uint32_t)&sector_buffer, i *512,  512);
+		dataslot_read(hdf->dataslot, (uint32_t)(uintptr_t)&sector_buffer, i *512,  512);
 		for (int i = 0; i < 512; i++) {
 			flg |= sector_buffer[i];
 			// mainprintf("data In : %0.4\r\n", sector_buffer[i]);
@@ -457,27 +457,54 @@ inline int readhdd(drive_t *drive, uint32_t lba, int cnt)
 	else
 	{
 		// dataslot_read(uint16_t dataslot, uint32_t address, uint32_t offset, uint32_t length);
-		return dataslot_read(drive-> dataslot, (uint32_t)&sector_buffer, lba, cnt * 512, true);
-		// return FileReadAdv(drive->dataslot, (uint32_t)&sector_buffer, cnt * 512, -1);
+		return dataslot_read(drive-> dataslot, (uint32_t)(uintptr_t)&sector_buffer, lba, cnt * 512, true);
+		// return FileReadAdv(drive->dataslot, (uint32_t)(uintptr_t)&sector_buffer, cnt * 512, -1);
 	}
 }
 
 
 
+// Performance optimization: every dataslot_read() is a round trip through the
+// Pocket's host processor, which costs far more than moving the data. READ
+// SECTORS hands the Amiga one sector per block, but that is no reason to fetch
+// one sector per request: fill sector_buffer with as many whole blocks as the
+// command still needs, and serve the blocks from there. The Amiga's side of the
+// protocol (block sizes, status, interrupts) is unchanged, and nothing beyond
+// the command's own range is read.
+static uint32_t fill_sector_buffer(ide_config *ide, uint32_t lba, uint32_t block)
+{
+	drive_t *drive = &ide->drive[ide->regs.drv];
+	uint32_t cnt = ide->regs.sector_count ? ide->regs.sector_count : 256; // 0 means 256
+	const uint32_t max = ide_io_max_size - (ide_io_max_size % block);
+	if (cnt > max) cnt = max;
+	// readhdd() treats a request as a whole: keep it on one side of the offset
+	if (lba < drive->offset && cnt > drive->offset - lba) cnt = drive->offset - lba;
+
+	ide->null = readhdd(drive, lba, cnt);
+	if (ide->null) memset(sector_buffer, 0, cnt * 512);
+	return cnt;
+}
+
 static void process_read(ide_config *ide, int multi)
 {
 	uint32_t lba = get_lba(ide);
 	uint16_t ide_req = 0;
+	uint32_t buffered = 0; // sectors of sector_buffer not sent yet
+	uint8_t *data = sector_buffer;
 
 	mainprintf("  sector_count: %d\r\n", ide->regs.sector_count);
 
-	uint32_t cnt = multi ? get_cnt(ide) : 1;
-	ide->null = readhdd(&ide->drive[ide->regs.drv], lba, cnt);
-	// if (!ide->null) ide->null = (readhdd(&ide->drive[ide->regs.drv], lba, cnt) <= 0);
-	if (ide->null) memset(sector_buffer, 0, cnt * 512);
-
 	while (1)
 	{
+		uint32_t cnt = multi ? get_cnt(ide) : 1;
+		if (!cnt || cnt > ide_io_max_size) cnt = 1; // no valid multiple mode set
+		if (!buffered)
+		{
+			buffered = fill_sector_buffer(ide, lba, cnt);
+			data = sector_buffer;
+		}
+		if (cnt > buffered) cnt = buffered;
+
 		lba += cnt;
 		ide->regs.sector_count -= cnt;
 		put_lba(ide, lba);
@@ -489,14 +516,16 @@ static void process_read(ide_config *ide, int multi)
 		if (ide->regs.io_fast)
 		{
 			ide_set_regs(ide);
-			ide_send_data(sector_buffer, cnt * 256, 1);
+			ide_send_data(data, cnt * 256, 1);
 		}
 		else
 		{
-			ide_send_data(sector_buffer, cnt * 256, 1);
+			ide_send_data(data, cnt * 256, 1);
 			ide->regs.status &= ~ATA_STATUS_RDP;
 			ide_set_regs(ide);
 		}
+		data += cnt * 512;
+		buffered -= cnt;
 
 		if (!ide->regs.sector_count)
 		{
@@ -505,9 +534,14 @@ static void process_read(ide_config *ide, int multi)
 			break;
 		}
 
-		cnt = multi ? get_cnt(ide) : 1;
-		ide->null = readhdd(&ide->drive[ide->regs.drv], lba, cnt);
-		if (ide->null) memset(sector_buffer, 0, cnt * 512);
+		// Fetch ahead while the Amiga is still reading the block just sent
+		if (!buffered)
+		{
+			uint32_t block = multi ? get_cnt(ide) : 1;
+			if (!block || block > ide_io_max_size) block = 1;
+			buffered = fill_sector_buffer(ide, lba, block);
+			data = sector_buffer;
+		}
 
 		ide_req = 0;
 		while (!ide_req) ide_req = (ide_check() >> ide->bitoff) & 7;
@@ -530,7 +564,7 @@ inline int writehdd(drive_t *drive, uint32_t lba, int cnt)
 	}
 	else
 	{
-		return dataslot_write(drive-> dataslot, (uint32_t)&sector_buffer, lba, cnt * 512, true);
+		return dataslot_write(drive-> dataslot, (uint32_t)(uintptr_t)&sector_buffer, lba, cnt * 512, true);
 	}
 }
 

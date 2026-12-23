@@ -83,7 +83,7 @@ void update_mouse_inputs (uint16_t speed, uint32_t c1_raw){
       uint32_t tmp = CORE_OUTPUT_REGISTOR();
       tmp = tmp | 0x00000030;
       CORE_OUTPUT_REGISTOR() = tmp;
-        OsdWrite("Mouse Disabled");
+        OsdWrite("Mouse Enabled");
         OsdUpdate(0);
         OsdClear();
         
@@ -91,7 +91,7 @@ void update_mouse_inputs (uint16_t speed, uint32_t c1_raw){
       uint32_t tmp = CORE_OUTPUT_REGISTOR();
       tmp = tmp & 0xFFFFFFCF;
       CORE_OUTPUT_REGISTOR() = tmp;
-      OsdWrite("Mouse Enabled");
+      OsdWrite("Mouse Disabled");
     }
     
     OsdUpdate(1);

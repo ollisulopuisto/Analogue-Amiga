@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Compiles and runs every host-side test in tests/, in parallel.
+set -u
+cd "$(dirname "$0")/.."
+work="$(mktemp -d "${TMPDIR:-/tmp}/amiga_tests.XXXXXX")"
+for source in tests/test_*.cpp; do
+    name="$(basename "$source" .cpp)"
+    case "$name" in
+        test_ide_read_ahead) include="-Itests/firmware_support/ide -Isrc/MPUBIOS/drivers/HDD" ;;
+        *) include="-Itests/firmware_support -Isrc/MPUBIOS/drivers/KMIO -Isrc/MPUBIOS/app" ;;
+    esac
+    (
+        # shellcheck disable=SC2086
+        "${CXX:-g++}" -std=c++14 -w $include "$source" -o "$work/$name" > "$work/$name.log" 2>&1 &&
+            "$work/$name" >> "$work/$name.log" 2>&1
+        echo $? > "$work/$name.exit"
+    ) &
+done
+wait
+failures=0
+for result in "$work"/*.exit; do
+    name="$(basename "$result" .exit)"
+    if [ "$(cat "$result")" = 0 ]; then echo "PASS $name"; else echo "FAIL $name"; cat "$work/$name.log"; failures=$((failures + 1)); fi
+done
+python3 tests/test_reverse_bits.py || failures=$((failures + 1))
+[ "$failures" -eq 0 ]
