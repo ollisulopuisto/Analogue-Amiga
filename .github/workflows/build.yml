@@ -113,6 +113,12 @@ jobs:
           cd ../..
           cat src/fpga/output_files/ap_core.fit.summary || true
 
+      - name: Report timing
+        run: |
+          cd src/fpga
+          "$QUARTUS_BIN/quartus_sta" -t timing_report.tcl > ../../timing.log 2>&1 || { tail -n 40 ../../timing.log; exit 1; }
+          python3 ../../utils/check_timing.py ../../timing.log output_files/ap_core.sta.summary
+
       - name: Package Core Release Zip
         run: |
           DIST=dist
@@ -138,6 +144,7 @@ jobs:
           ls -lh Amiga-Pocket.zip
 
       - name: Upload Core Artifacts
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: amiga-pocket-release
@@ -147,6 +154,9 @@ jobs:
             src/fpga/output_files/bitstream.rbf_r
             src/fpga/output_files/*.fit.summary
             src/fpga/output_files/*.sta.summary
+            src/fpga/output_files/timing_paths.rpt
+            compile.log
+            timing.log
 
   release:
     name: Create GitHub Release

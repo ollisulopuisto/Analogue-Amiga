@@ -2,6 +2,14 @@
 
 Changes of this fork, newest first. Upstream is Mazamars312/Analogue-Amiga.
 
+## [v26.12.23.2] - 2026-12-23
+
+- The timing rules for the FPGA build name the right clocks. Several names had
+  been wrong since 2023, so the memory chip's rules were dropped, unrelated
+  clocks were compared and the build tool worked on the wrong paths.
+- The build fails when a timing rule is dropped, warns when timing is missed
+  and lists the paths concerned.
+
 ## [v26.12.23.1] - 2026-12-23
 
 - The CPU, chipset and memory menus are back. Release b744d65 (16 December)

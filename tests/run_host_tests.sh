@@ -22,7 +22,7 @@ for result in "$work"/*.exit; do
     name="$(basename "$result" .exit)"
     if [ "$(cat "$result")" = 0 ]; then echo "PASS $name"; else echo "FAIL $name"; cat "$work/$name.log"; failures=$((failures + 1)); fi
 done
-for test in test_reverse_bits test_pocket_package; do
+for test in test_reverse_bits test_pocket_package test_timing_constraints test_check_timing; do
     python3 "tests/$test.py" || failures=$((failures + 1))
 done
 [ "$failures" -eq 0 ]
