@@ -96,11 +96,10 @@ void OSD_Keyboard_1_line(bool enable, int num){
     OsdWriteDirect(i++, "1", active);
     OsdWriteDirect(i++, "0", active);
     active = 0;
-    if (enable && num == 11) active = 1;
 
     OsdWriteDirect(i++, " ");
     
-    if (enable && num == 12) active = 1;
+    if (enable && num == 11) active = 1;
     OsdWriteDirect(i++, "H", active);
     OsdWriteDirect(i++, "E", active);
     OsdWriteDirect(i++, "L", active);
@@ -691,35 +690,12 @@ void OSD_Keyboard_process(){
             else if (x == 12) x = 7;
         }
     }
-    // then we do the left and right and make sure we do not go over
-    if (keyboard_left_pressed){
-        if (x > 0) x = x - 1;
-        else x = 0;
-    } else if (keyboard_right_pressed){
-        if (y == 1){
-            if (x < 14) x = x + 1;
-            else x = 14;
-        } else if (y == 2){
-            if (x < 13) x = x + 1;
-            else x = 13;
-        } else if (y == 5){
-            if (x < 8) x = x + 1;
-            else x = 8;
-        } else {
-            if (x < 12) x = x + 1;
-            else x = 12;
-        }
-    } else {
-        if (y == 1){
-            if (x > 14) x = 14;
-        } else if (y == 2){
-            if (x > 13) x = 13;
-        } else if (y == 5){
-            if (x > 8) x = 8;
-        } else {
-            if (x > 12) x = 12;
-        }
-    }
+    // then we do the left and right; the cursor wraps around at the ends of a row
+    static const int row_last_key[6] = {11, 14, 13, 12, 12, 8};
+    const int last_key = row_last_key[y];
+    if (keyboard_left_pressed) x = (x > 0) ? x - 1 : last_key;
+    else if (keyboard_right_pressed) x = (x < last_key) ? x + 1 : 0;
+    if (x > last_key) x = last_key;
     // Final we do some special up and down movements so the curser does not fly around
     // First we do the down actions
 
