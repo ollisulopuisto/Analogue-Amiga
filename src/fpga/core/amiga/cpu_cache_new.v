@@ -30,8 +30,8 @@ module cpu_cache_new
   input             cpu_ir,         // cpu instruction read
   input             cpu_dr,         // cpu data read
   input      [15:0] cpu_dat_w,      // cpu write data
-  output reg [15:0] cpu_dat_r,      // cpu read data
-  output reg        cpu_ack,        // cpu acknowledge
+  (* dont_retime *) output reg [15:0] cpu_dat_r,      // cpu read data
+  (* dont_retime *) output reg        cpu_ack,        // cpu acknowledge
 
   // writebuffer
   output reg        wb_en,          // writebuffer enable

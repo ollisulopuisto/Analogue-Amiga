@@ -41,6 +41,12 @@ class TimingConstraints(unittest.TestCase):
         for name, pin in (("FAST_INPUT_REGISTER", "dram_dq[*]"), ("FAST_OUTPUT_ENABLE_REGISTER", "dram_dq[*]"), ("FAST_OUTPUT_REGISTER", "dram_clk")):
             self.assertIn(f"-name {name} ON -to {pin}", qsf)
 
+    def test_registers_facing_the_cpu_stay_put(self):
+        # Retiming moved the hit logic behind cpu_dat_r, into the CPU's path.
+        for file, reg in (("cpu_cache_new.v", "cpu_dat_r"), ("cpu_cache_new.v", "cpu_ack"), ("sdram_ctrl.v", "write_ena")):
+            text = (FPGA / "core/amiga" / file).read_text(errors="replace")
+            self.assertRegex(text, r"\(\* dont_retime \*\)[^\n;,]*\b" + reg + r"\b")
+
     def test_no_logic_analyser_in_the_build(self):
         qsf = (FPGA / "ap_core.qsf").read_text()
         self.assertNotIn("ENABLE_SIGNALTAP ON", qsf)
