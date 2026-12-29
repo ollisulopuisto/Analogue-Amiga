@@ -27,6 +27,7 @@
 
 
 #include "machine_profiles.h"
+#include "timer.h"
 
 
 void minimig_bios (){
@@ -213,6 +214,9 @@ void minimig_detect_game_profile() {
   mainprintf("Auto-detected profile: STANDARD JOYSTICK\r\n");
 }
 
+// true once the Amiga is out of its first reset
+bool minimig_running;
+
 void minimig_fdd_update(){
   bool df0_was_empty = (df[0].status == 0);
   int i = 0;
@@ -221,27 +225,89 @@ void minimig_fdd_update(){
     uint32_t size = dataslot_size(i + DATASLOT_FDD_BASE);
     if (size != 0){
       UnsertFloppy(&df[i]);
-      riscusleep(400000);
+      riscusleep(minimig_running ? 2500000 : 400000);
       InsertFloppy(&df[i], size, i + DATASLOT_FDD_BASE);
     }
     i++;
   }
   UpdateDriveStatus_fdd();
 
-  // If DF0 was empty and is now loaded, detect profile and do a clean reset of the 68000 CPU!
-  // This guarantees trackloader games (like Sensible Soccer) get a completely clean Chip RAM & Agnus state,
-  // preventing playfield corruption and bypassing Workbench.
+  // If DF0 was empty and is now loaded, detect profile.
+  // The Amiga hardware natively senses the disk insertion via DSKCHANGE in UpdateDriveStatus_fdd().
   if (df0_was_empty && (df[0].status & DSK_INSERTED)) {
     mainprintf("DF0 loaded into empty drive - inspecting bootblock\r\n");
     minimig_detect_game_profile();
-    mainprintf("Resetting Amiga 68000 to boot directly into floppy game\r\n");
-    riscusleep(200000);
-    core_reset(1); // 68000 CPU reset
-    riscusleep(2000);
-    core_reset(0);
-    riscusleep(500);
-    UpdateDriveStatus_fdd();
-    mainprintf("Disk ready in DF0: - booting floppy\r\n");
+    mainprintf("Disk ready in DF0: - DSKCHANGE signaled to Amiga OS\r\n");
+  }
+}
+
+// tracks the Amiga has read from DF0 since power-up
+static volatile uint32_t df0_track_reads;
+
+void minimig_fdd_read_note(uint8_t drive){
+  if (drive == 0) df0_track_reads = df0_track_reads + 1;
+}
+
+void minimig_fdd_watch(){
+  static uint32_t next_check;
+  uint32_t now = GetMilliseconds();
+  if ((int)(now - next_check) < 0) return;
+  next_check = now + 500;
+
+  // A disk given at launch (instance JSON / Recents) arrives after the Amiga is
+  // running and does not boot by itself, because trackdisk never saw the drive
+  // empty->full change. Do what WinUAE does: report "no disk" for 2.5 s, then
+  // present the disk. Non-blocking: a pending insert is completed here.
+  static uint32_t present_at;
+  static uint32_t df0_since;      // when DF0 was first seen holding a disk
+  static bool fallback_done;
+  static uint32_t first_call;
+  if (!first_call) first_call = now ? now : 1;
+  uint32_t up = now - first_call;  // ms since the main loop started
+
+  if (present_at) {
+    if ((int)(now - present_at) >= 0) {
+      present_at = 0;
+      UpdateDriveStatus_fdd();
+      mainprintf("Floppy watch: disk presented\r\n");
+      df0_since = now ? now : 1;
+    }
+    return;
+  }
+
+  // First disk after power-up (launch from the pocket menu / Recents / a disk
+  // attached right after start): if the Amiga has still not read a single track
+  // from DF0 10 s after the disk was there, it is stuck at the insert-disk
+  // screen. Reset once; the reset presents the disk after a clean 3 s "no disk"
+  // phase, which is known to boot it. Only in the first 2 minutes, only once.
+  if (df[0].status & DSK_INSERTED) {
+    if (!df0_since) df0_since = now ? now : 1;
+    if (!fallback_done && up < 120000 && df0_track_reads == 0 && (int)(now - (df0_since + 10000)) >= 0) {
+      fallback_done = true;
+      AFP_REGISTOR(0) = 1;
+      mainprintf("Floppy watch: disk not read, resetting the Amiga\r\n");
+    }
+  } else {
+    df0_since = 0;
+  }
+
+  // the slots are read anew: an update the host folded into another slot's never cleared the cached size
+  dataslot_cache_invalidate();
+  bool inserted = false;
+  for (int i = 0; i < 2; i++) {
+    if (df[i].status & DSK_INSERTED) continue;
+    uint32_t size = dataslot_size(i + DATASLOT_FDD_BASE);
+    if (size == 0 || (size % (512 * 11)) != 0 || size > (MAX_TRACKS * 512 * 11 * 2)) continue;
+    InsertFloppy(&df[i], size, i + DATASLOT_FDD_BASE);
+    mainprintf("Floppy watch: inserted DF%d (%d bytes)\r\n", i, size);
+    inserted = true;
+  }
+  if (inserted) {
+    // the drive keeps reporting "no disk" until present_at
+    RemoveDriveStatus();
+    present_at = now + 2500;
+    if (!present_at) present_at = 1;
+    if (df[0].status & DSK_INSERTED) minimig_detect_game_profile();
   }
 }
 

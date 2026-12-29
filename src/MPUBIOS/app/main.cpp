@@ -73,6 +73,13 @@ void mainloop()
 	// This loop is what keeps the checking of the core interface
   mainprintf("about to go in baby\r\n");
 	core_reset(0); // Turns off all the resets via the HPS bus
+	minimig_running = true;
+	// paula_floppy clears its "disk present" bits while the core is in reset, and the
+	// disk status the MPU sent in restart_first() was sent during that reset: a disk
+	// that was already in a data slot at start is lost to the Amiga (insert-disk screen)
+	// until the status is sent again. Send it now that the reset is off.
+	riscusleep(20000);
+	UpdateDriveStatus_fdd();
 
   while(true){
 
@@ -89,6 +96,7 @@ void mainloop()
     input_reg_update();
     core_reg_update();
     OSD_Keyboard_process();
+    minimig_fdd_watch();
 
     // This checks if we are wanting to do a reboot of the core from the interaction menu. We want to do this last so nothing is held in the buffers
     if (AFP_REGISTOR(0) & 0x3) { // This has 2 bits for reseting the core
