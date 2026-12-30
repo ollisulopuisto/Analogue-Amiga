@@ -104,6 +104,18 @@ These can also be set to these values by selecting "Reset all to Default" in the
 * Be aware that you will need a controller to access the Menu if you want to make changes.
 * The mouse needs some more work on the clamping and timing for it to work with every mouse. The current mouse I have is a lower sensitivity mouse and I find that it works fine, but high res based mice will cause the mouse to fly off in random locations. More work will be done once the MPU has some resources changed in it.
 
+## Starting Games From the Pocket's Menu
+
+The core first asks for a game file (`.json`). Make them for the floppy images on your card with:
+
+```
+python3 utils/build-instances.py <card>/Assets/amiga/common <card>/Assets/amiga/Mazamars312.Amiga
+```
+
+It reads `Classics/<Genre>/*.adf` and `Improved/*.adf`, and puts disk 2 or the game's disk from `Save Disks/` in DF1. Pick `00 Boot without disk` to start from the hard disk or to insert floppies yourself.
+
+Add `--per-game-settings <card>` to have the Pocket remember the menu's settings (Control Mode, CPU, screen position and so on) separately for each game. A game starts from the settings saved for the core. Each game gets a copy of the core's menu in `Presets/`, so run the script again after updating the core.
+
 ## Menu Overview
 
 * **Load BIOS:** This will allow you to reload new BIOSes on the fly — will cause a reset.
@@ -230,7 +242,7 @@ Do note that it takes a while to boot up, especially if you have a slow SD card.
 The core includes customized Pocket control profiles placed directly beneath the port options:
 * **Standard (D-pad & B)**: Traditional joystick where D-pad Up or Face B jumps, Face A fires, X is Space, and Y is Return.
 * **Platformer (Btn B Jump)**: Pure button jump layout for games like *Turrican II* and *Superfrog*. Button B is exclusively Jump (Up), suppressing accidental secondary fire. Button X triggers Space / Special weapons.
-* **Driving (L=Brake, R=Gas)**: Dedicated racing layout for games like *Lotus II* and *Super Cars*. Right trigger is Gas (Up), Left trigger is Brake/Reverse (Down), D-pad handles steering.
+* **Driving (L=Brake, R=Gas)**: Dedicated racing layout for games like *Lotus II* and *Super Cars*. Right trigger is Gas (Up), Left trigger is Brake/Reverse (Down), D-pad handles steering. On a docked controller the lower triggers (L2/R2) work as well as the shoulder buttons (L1/R1).
 * **Mouse (D-pad & A/B Clicks)**: Turns the Pocket D-pad into a mouse cursor. Button A = Left Click, Button B = Right Click, Button X = Middle Click.
 
 ### In-Game Shortcuts & Hotkeys

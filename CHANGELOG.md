@@ -2,6 +2,24 @@
 
 Changes of this fork, newest first. Upstream is Mazamars312/Analogue-Amiga.
 
+## [v26.12.30.3] - 2026-12-30
+
+- Games start straight from the Pocket's menu again: the core asks for a game
+  first, and Library and Recents remember it. `utils/build-instances.py` makes
+  one small file per game from the floppy images on the card. This was tried in
+  October but never reached a release.
+- With `--per-game-settings` the script also makes the Pocket remember Control
+  Mode and the other settings separately for each game.
+- "00 Boot without disk" starts the core as before, from the hard disk if there
+  is one.
+- Floppy Drive 3 is no longer in the menu, which has room for 20 entries.
+
+## [v26.12.30.2] - 2026-12-30
+
+- Driving mode: gas and brake are also on the lower triggers (R2 and L2) of a
+  docked controller. R1 and L1 still work.
+- Driving mode: holding R (gas) on the Pocket no longer turns the joystick off.
+
 ## [v26.12.30.1] - 2026-12-30
 
 - Floppies load again. No release since 7 November could read one: the Amiga
