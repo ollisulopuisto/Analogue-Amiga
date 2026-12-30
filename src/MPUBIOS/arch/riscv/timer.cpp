@@ -87,14 +87,6 @@ unsigned int GetMilliseconds()
     return (HW_TIMER2(REG_MILLISECONDS) * ms_per_tick);
 }
 
-void WaitMilliseconds(unsigned int ms)
-{
-    unsigned int start = GetMilliseconds();
-    while ((GetMilliseconds() - start) < ms) {
-      asm volatile("");
-    }
-}
-
 unsigned int GetTimer2_fast() // as the per clock amount since reset.
 {
     unsigned int systimer = HW_TIMER2_FAST(REG_MILLISECONDS);
