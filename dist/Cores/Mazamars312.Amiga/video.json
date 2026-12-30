@@ -3,77 +3,89 @@
         "magic": "APF_VER_1",
         "scaler_modes": [
             {
-                "width": 640,
+                "width": 704,
+                "height": 240,
+                "aspect_w": 44,
+                "aspect_h": 35,
+                "rotation": 0,
+                "mirror": 0
+            },
+            {
+                "width": 568,
                 "height": 220,
-                "aspect_w": 160,
-                "aspect_h": 110,
+                "aspect_w": 426,
+                "aspect_h": 385,
                 "rotation": 0,
                 "mirror": 0
             },
-			{
-                "width": 640,
-                "height": 220,
-                "aspect_w": 160,
-                "aspect_h": 110,
+            {
+                "width": 704,
+                "height": 288,
+                "aspect_w": 275,
+                "aspect_h": 216,
                 "rotation": 0,
                 "mirror": 0
             },
-			{
-                "width": 640,
-                "height": 270,
-                "aspect_w": 160,
-                "aspect_h": 135,
+            {
+                "width": 704,
+                "height": 288,
+                "aspect_w": 10,
+                "aspect_h": 9,
                 "rotation": 0,
                 "mirror": 0
             },
-			{
+            {
                 "width": 640,
-                "height": 270,
-                "aspect_w": 160,
-                "aspect_h": 135,
+                "height": 256,
+                "aspect_w": 125,
+                "aspect_h": 96,
                 "rotation": 0,
                 "mirror": 0
             },
-			{
+            {
                 "width": 640,
-                "height": 440,
-                "aspect_w": 160,
-                "aspect_h": 110,
+                "height": 256,
+                "aspect_w": 10,
+                "aspect_h": 9,
                 "rotation": 0,
                 "mirror": 0
             },
-			{
-                "width": 640,
-                "height": 440,
-                "aspect_w": 160,
-                "aspect_h": 110,
+            {
+                "width": 544,
+                "height": 256,
+                "aspect_w": 425,
+                "aspect_h": 384,
                 "rotation": 0,
                 "mirror": 0
             },
-			{
-                "width": 640,
-                "height": 540,
-                "aspect_w": 160,
-                "aspect_h": 135,
-                "rotation": 0,
-                "mirror": 0
-            },
-			{
-                "width": 640,
-                "height": 540,
-                "aspect_w": 160,
-                "aspect_h": 135,
+            {
+                "width": 512,
+                "height": 240,
+                "aspect_w": 10,
+                "aspect_h": 9,
                 "rotation": 0,
                 "mirror": 0
             }
         ],
         "display_modes": [
-            { "id": "0x10" },
-            { "id": "0x20" },
-            { "id": "0x30" },
-            { "id": "0x40" },
-            { "id": "0xE0" },
-            { "id": "0xE1" }
+            {
+                "id": "0x10"
+            },
+            {
+                "id": "0x20"
+            },
+            {
+                "id": "0x30"
+            },
+            {
+                "id": "0x40"
+            },
+            {
+                "id": "0xE0"
+            },
+            {
+                "id": "0xE1"
+            }
         ]
     }
 }

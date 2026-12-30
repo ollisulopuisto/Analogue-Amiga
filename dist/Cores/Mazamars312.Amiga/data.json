@@ -2,6 +2,15 @@
   "data": {
     "magic": "APF_VER_1",
     "data_slots": [
+            {
+                "name": "Amiga Game",
+                "id": 0,
+                "required": true,
+                "parameters": "0x113",
+                "extensions": [
+                    "json"
+                ]
+            },
       
 	  {
         "name": "MPU Bios",
@@ -115,7 +124,7 @@
         "id": "323",
         "required": false,
 		"deferload": true,
-        "parameters": 1,
+        "parameters": 0,
         "extensions": [
 		"adf"
 		],

@@ -41,6 +41,20 @@ class PocketPackageTest(unittest.TestCase):
             self.assertLessEqual(len(slot.get('filename', '')), 31)
             self.assertLessEqual(len(slot['extensions']), 4)
 
+    def test_a_game_is_the_first_thing_the_pocket_asks_for(self):
+        # The Pocket's Library, Recents and per-game settings all go by the first slot.
+        first = self.slots[0]
+        self.assertEqual(first['extensions'], ['json'])
+        self.assertTrue(number(first['parameters']) & 0x10, 'instance JSON')
+        self.assertTrue(first['required'])
+        ids = {number(slot['id']) for slot in self.slots}
+        games = sorted((DIST / 'Assets/amiga/Mazamars312.Amiga').glob('*.json'))
+        self.assertTrue(games, 'nothing to pick: the core could not start')
+        for game in games:
+            instance = json.loads(game.read_text())['instance']
+            self.assertEqual(instance['magic'], 'APF_VER_1')
+            self.assertLessEqual({slot['id'] for slot in instance['data_slots']}, ids)
+
     def registers(self, choice):
         """The bridge registers after the menu wrote every list with the given choice of option."""
         values = {}
