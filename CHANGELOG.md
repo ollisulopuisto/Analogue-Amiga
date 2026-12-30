@@ -2,6 +2,18 @@
 
 Changes of this fork, newest first. Upstream is Mazamars312/Analogue-Amiga.
 
+## [v26.12.30.1] - 2026-12-30
+
+- Floppies load again. No release since 7 November could read one: the Amiga
+  stayed at the insert-disk screen, because an optimisation had removed two
+  reads that start the disk transfer.
+- A disk that is in the drive at start, or arrives after it, is shown to the
+  Amiga properly. If it is not read within 10 seconds, the Amiga is reset once
+  (first two minutes only).
+- Inserting a disk into an empty DF0 no longer resets the Amiga.
+- Hard disk writes send up to 16 KB to the SD card at a time instead of asking
+  the Pocket for every 512 bytes separately.
+
 ## [v26.12.23.2] - 2026-12-23
 
 - The timing rules for the FPGA build name the right clocks. Several names had

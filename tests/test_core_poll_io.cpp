@@ -1,129 +1,83 @@
-// Host-side tests for core_poll_io() in src/MPUBIOS/app/core.cpp.
+// Host-side test of the REAL core_poll_io() from src/MPUBIOS/app/core.cpp.
 //
-// core_poll_io() runs on every mainloop iteration. It used to issue 3
-// spi_w(0) transactions over the FPGA SPI bus: the first reads the
-// controller command (c1/c2), and the next two were discarded. FPGA
-// analysis (userio.v) shows the two discarded reads are vestigial: for
-// cmd=0x00, &cmd[7:4] is false so no FPGA state changes, and IO_WAIT is
-// hardwired to 0. This test models the function and verifies that removing
-// the two dummy reads does not change c1/c2 extraction or HandleFDD
-// behaviour.
-//
-// Compile and run:
-//   g++ -std=c++14 -Wall -Wextra tests/test_core_poll_io.cpp -o /tmp/test_core_poll_io && /tmp/test_core_poll_io
+// The status poll must read at least two words inside one FPGA select, although
+// the words after the first look unused: src/fpga/core/amiga/paula_floppy.v
+// starts a disk DMA only on the second word of a poll (DISKDMA_IDLE: cmd_fdd &&
+// stb7 && cmd_cnt==1), and deselecting resets cmd_cnt. Commit 24c3086 removed
+// the "vestigial" reads, and no floppy loaded in any release until they were
+// put back. The firmware source itself is compiled here, so removing them again
+// fails this test.
 
-#include <cassert>
 #include <cstdint>
 #include <cstdio>
 
-// Mock volatile MMIO read from the FPGA controller register.
-// Returns a 16-bit value: high byte = cmd request + drive number,
-// low byte = track number.
-static volatile uint16_t g_fpga_word = 0;
-static uint64_t g_spi_reads = 0;
+#define CORE_H  // core.cpp's own core.h pulls in the hardware; the mocks below replace it
 
-static uint16_t spi_w(uint16_t /*word*/) {
-  g_spi_reads++;
-  return g_fpga_word;
-}
+enum { UIO_MM2_RST, DATASLOT_BIOS_BASE = 210, DATASLOT_HDD_BASE = 310, DATASLOT_FDD_BASE = 320 };
+enum { CMD_RDTRK = 0x01, CMD_WRTRK = 0x02, DSK_INSERTED = 0x01 };
 
-// Command bit masks from fdd.h
-static const uint8_t CMD_RDTRK = 0x01;
-static const uint8_t CMD_WRTRK = 0x02;
+static uint32_t regs[32];
+#define AFP_REGISTOR(n) regs[n]
+#define CORE_OUTPUT_REGISTOR() regs[16]
+#define DATASLOT_UPDATE_REG(n) regs[17 + (n)]
+#define mainprintf(...) ((void)0)
 
-// c1 = (tmp >> 8) & 0xFF: bits 8-15 of the FPGA word
-// c2 = tmp & 0xFF: bits 0-7 of the FPGA word
-static void core_poll_io_model(bool discard_dummy_reads, uint8_t &c1_out, uint8_t &c2_out) {
-  uint16_t tmp = spi_w(0);
-  c1_out = (uint8_t)(tmp >> 8);
-  c2_out = (uint8_t)tmp;
+struct { unsigned char status; } df[4];
 
-  if (!discard_dummy_reads) {
-    spi_w(0);  // dummy read 1 (removed by optimization)
-    spi_w(0);  // dummy read 2 (removed by optimization)
-  }
-}
+static bool selected;
+static int words, selects, handled, noted;
+static uint16_t status_word;
+static unsigned char got_c1, got_c2;
 
-// HandleFDD models: only acts on CMD_RDTRK or CMD_WRTRK
-static bool handle_fdd_would_act(uint8_t c1) {
-  return (c1 & CMD_RDTRK) != 0 || (c1 & CMD_WRTRK) != 0;
-}
+void HPS_EnableFpga() { selected = true; selects++; words = 0; }
+void HPS_DisableFpga() { selected = false; }
+uint16_t spi_w(uint16_t) { return selected && words++ == 0 ? status_word : 0xFFFF; }
+void HandleFDD(unsigned char c1, unsigned char c2) { handled++; got_c1 = c1; got_c2 = c2; }
+void minimig_fdd_read_note(uint8_t drive) { if (drive == 0) noted++; }
+uint16_t ide_check() { return 0; }
+void ide_io(int, int) {}
+void HPS_spi_uio_cmd8(int, int) {}
+void riscusleep(int) {}
+void dataslot_cache_invalidate() {}
+void minimig_restart_first() {}
+void minimig_restart_running_core() {}
+void minimig_fdd_update() {}
+void minimig_hdd_update() {}
+void input_setup() {}
+void input_update() {}
+void core_update_dataslots();
+
+#include "../src/MPUBIOS/app/core.cpp"
 
 static int failures = 0;
-#define CHECK(cond) do { \
-  if (!(cond)) { failures++; printf("FAIL line %d: %s\n", __LINE__, #cond); } \
-} while (0)
+#define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); failures++; } } while (0)
+
+static void poll(uint16_t word) {
+  status_word = word;
+  selects = handled = noted = 0;
+  core_poll_io();
+  CHECK(selects == 1 && !selected);
+  CHECK(words == 3);  // two are the minimum the FPGA needs; three is what upstream sends
+  CHECK(handled == 1 && got_c1 == (word >> 8) && got_c2 == (word & 0xFF));  // the first word is the status
+}
 
 int main() {
-  // Test 1: c1/c2 extraction is identical with or without dummy reads
-  for (int word = 0; word < 0x10000; word += 257) {  // sample across all values
-    g_fpga_word = (uint16_t)word;
+  poll(0x0000);
+  CHECK(noted == 0);
+  poll(0x1234);
 
-    g_spi_reads = 0;
-    uint8_t c1_with, c2_with;
-    core_poll_io_model(false, c1_with, c2_with);
-    uint64_t reads_with = g_spi_reads;
+  // A track request counts as "the Amiga reads DF0" only when DF0 holds a disk:
+  // otherwise it would cancel the reset that rescues a disk inserted later.
+  poll(CMD_RDTRK << 8 | 0x42);
+  CHECK(noted == 0);
+  df[0].status = DSK_INSERTED;
+  poll(CMD_RDTRK << 8 | 0x42);
+  CHECK(noted == 1);
+  poll(CMD_WRTRK << 8 | 0x07);
+  CHECK(noted == 0);
+  poll((1 << 6 | CMD_RDTRK) << 8);  // DF1, empty
+  CHECK(noted == 0);
 
-    g_spi_reads = 0;
-    uint8_t c1_without, c2_without;
-    core_poll_io_model(true, c1_without, c2_without);
-    uint64_t reads_without = g_spi_reads;
-
-    CHECK(c1_with == c1_without);
-    CHECK(c2_with == c2_without);
-    CHECK(reads_with == 3);
-    CHECK(reads_without == 1);
-  }
-
-  // Test 2: HandleFDD behavior is unchanged
-  // CMD_RDTRK set (c1 high byte has bit 0)
-  {
-    g_fpga_word = (uint16_t)(CMD_RDTRK << 8) | 0x42;  // read track, track 0x42
-    g_spi_reads = 0;
-    uint8_t c1, c2;
-    core_poll_io_model(true, c1, c2);
-    CHECK(c1 == CMD_RDTRK);
-    CHECK(c2 == 0x42);
-    CHECK(handle_fdd_would_act(c1));
-    CHECK(g_spi_reads == 1);
-  }
-
-  // CMD_WRTRK set
-  {
-    g_fpga_word = (uint16_t)(CMD_WRTRK << 8) | 0x07;
-    g_spi_reads = 0;
-    uint8_t c1, c2;
-    core_poll_io_model(true, c1, c2);
-    CHECK(c1 == CMD_WRTRK);
-    CHECK(c2 == 0x07);
-    CHECK(handle_fdd_would_act(c1));
-    CHECK(g_spi_reads == 1);
-  }
-
-  // No command (idle poll)
-  {
-    g_fpga_word = 0x0000;
-    g_spi_reads = 0;
-    uint8_t c1, c2;
-    core_poll_io_model(true, c1, c2);
-    CHECK(c1 == 0);
-    CHECK(c2 == 0);
-    CHECK(!handle_fdd_would_act(c1));
-    CHECK(g_spi_reads == 1);
-  }
-
-  // Test 3: Exactly 1 spi_w call per poll after optimization (was 3)
-  g_fpga_word = 0x1234;
-  g_spi_reads = 0;
-  {
-    uint8_t c1, c2;
-    core_poll_io_model(true, c1, c2);
-    CHECK(c1 == 0x12);
-    CHECK(c2 == 0x34);
-  }
-  CHECK(g_spi_reads == 1);
-
-  if (failures == 0) { printf("test_core_poll_io: all checks passed\n"); return 0; }
-  printf("test_core_poll_io: %d failure(s)\n", failures);
-  return 1;
+  if (!failures) printf("test_core_poll_io: all checks passed\n");
+  return failures != 0;
 }

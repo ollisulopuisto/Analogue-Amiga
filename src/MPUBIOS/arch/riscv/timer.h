@@ -54,6 +54,8 @@ void riscusleep(int time);
 void Set_interrupt_Timer(unsigned int time);
 
 unsigned int GetTimer2();
+// Free running milliseconds (timer 2; timer 1 is reset by every input interrupt)
+unsigned int GetMilliseconds();
 unsigned int GetTimer2_fast();
 unsigned int CheckTimer2(unsigned int time);
 uint32_t RISCGetTimer1(uint32_t offset, int fraction);

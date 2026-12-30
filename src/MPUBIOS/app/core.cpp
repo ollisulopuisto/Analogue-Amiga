@@ -48,14 +48,16 @@
    		uint16_t tmp = spi_w(0);
    		c1 = (uint8_t)(tmp >> 8); // cmd request and drive number
    		c2 = (uint8_t)tmp;      // track number
-   		// Performance optimization:
-   		// The two discarded spi_w(0) reads below were vestigial. For cmd=0x00
-   		// (which spi_w(0) sends), the FPGA's &cmd[7:4] condition is false, so
-   		// additional strobes change no FPGA state (verified against
-   		// src/fpga/core/amiga/userio.v). IO_WAIT is also hardwired to 0, so
-   		// no wait-state issues. Removing them saves 2 volatile MMIO reads per
-   		// mainloop iteration - the hottest path in the firmware.
+   		// These two reads look unused but must stay: paula_floppy starts a disk DMA only
+   		// on the second word of a status poll (DISKDMA_IDLE: cmd_fdd && stb7 && cmd_cnt==1).
+   		// Without them the Amiga never gets a track request and no floppy is ever read.
+   		spi_w(0);
+   		spi_w(0);
    		HPS_DisableFpga();
+        // An empty drive has nothing to read: counting that request would cancel the
+        // reset in minimig_fdd_watch() that rescues a disk inserted later.
+        uint8_t drive = (c1 >> 6) & 0x03;
+        if ((c1 & CMD_RDTRK) && (df[drive].status & DSK_INSERTED)) minimig_fdd_read_note(drive);
         HandleFDD(c1, c2);
 		uint16_t sd_req = ide_check();
 		if ((sd_req >> 3) == 5) mainprintf ("\033[38;1;5m %d sdreq5\033[0m\r\n", sd_req >> 3);
