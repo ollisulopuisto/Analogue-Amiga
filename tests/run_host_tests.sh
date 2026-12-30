@@ -6,7 +6,7 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/amiga_tests.XXXXXX")"
 for source in tests/test_*.cpp; do
     name="$(basename "$source" .cpp)"
     case "$name" in
-        test_ide_read_ahead) include="-Itests/firmware_support/ide -Isrc/MPUBIOS/drivers/HDD" ;;
+        test_ide_read_ahead|test_ide_write_batch) include="-Itests/firmware_support/ide -Isrc/MPUBIOS/drivers/HDD" ;;
         *) include="-Itests/firmware_support -Isrc/MPUBIOS/drivers/KMIO -Isrc/MPUBIOS/app" ;;
     esac
     (

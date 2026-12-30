@@ -568,17 +568,29 @@ inline int writehdd(drive_t *drive, uint32_t lba, int cnt)
 	}
 }
 
+// Flush pending contiguous sectors from sector_buffer to the host bridge.
+static void flush_sector_buffer(drive_t *drive, uint32_t lba, uint32_t &buf_cnt)
+{
+	if (!buf_cnt) return;
+	writehdd(drive, lba, buf_cnt);
+	buf_cnt = 0;
+}
+
 static void process_write(ide_config *ide, int multi)
 {
+	drive_t *drive = &ide->drive[ide->regs.drv];
 	uint32_t lba = get_lba(ide);
+	uint32_t buf_lba = 0;
+	uint32_t buf_cnt = 0; // sectors buffered in sector_buffer not written yet
 	uint32_t cnt = 1;
 	uint16_t ide_req;
-	
+
 	uint8_t irq = 0;
 
 	while (1)
 	{
 		cnt = multi ? get_cnt(ide) : 1;
+		if (!cnt || cnt > ide_io_max_size) cnt = 1;
 		ide->regs.status = ATA_STATUS_RDY | ATA_STATUS_DRQ | irq;
 		irq = ATA_STATUS_IRQ;
 
@@ -590,22 +602,33 @@ static void process_write(ide_config *ide, int multi)
 
 		if (ide_req != 5)
 		{
+			flush_sector_buffer(drive, buf_lba, buf_cnt);
 			ide->state = IDE_STATE_IDLE;
 			break;
 		}
 
-		ide_recv_data(sector_buffer, cnt * 256, 1);
+		// Performance optimization: batch contiguous writes up to ide_io_max_size
+		// sectors in sector_buffer so each 32-sector span takes one APF host
+		// round trip instead of one per sector (mirrors process_read() read-ahead).
+		if (buf_cnt && (lba < (uint32_t)drive->offset || buf_lba + buf_cnt != lba || buf_cnt + cnt > ide_io_max_size))
+			flush_sector_buffer(drive, buf_lba, buf_cnt);
+
+		ide_recv_data(sector_buffer + buf_cnt * 512, cnt * 256, 1);
 
 		if (ide->regs.cmd == 0xFA)
 		{
 			ide->regs.sector_count = 0;
-			int drvnum = (ide->regs.head == 1) ? 0 : (ide->regs.head == 2) ? 1 : (ide->drive[ide->regs.drv].drvnum + 2);
+			int drvnum = (ide->regs.head == 1) ? 0 : (ide->regs.head == 2) ? 1 : (drive->drvnum + 2);
 
 			static const char* names[6] = { "fdd0", "fdd1", "ide00", "ide01", "ide10", "ide11" };
 		}
 		else
 		{
-			writehdd(&ide->drive[ide->regs.drv], lba, cnt);
+			if (lba >= (uint32_t)drive->offset)
+			{
+				if (!buf_cnt) buf_lba = lba;
+				buf_cnt += cnt;
+			}
 			lba += cnt;
 			ide->regs.sector_count -= cnt;
 			put_lba(ide, lba);
@@ -613,6 +636,7 @@ static void process_write(ide_config *ide, int multi)
 
 		if (!ide->regs.sector_count)
 		{
+			flush_sector_buffer(drive, buf_lba, buf_cnt);
 			ide->state = IDE_STATE_IDLE;
 			ide->regs.status = ATA_STATUS_RDY | ATA_STATUS_IRQ;
 			ide_set_regs(ide);
