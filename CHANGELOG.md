@@ -6,6 +6,7 @@ Changes of this fork, newest first. Upstream is Mazamars312/Analogue-Amiga.
 
 - Driving mode: gas and brake are also on the lower triggers (R2 and L2) of a
   docked controller. R1 and L1 still work.
+- Driving mode: holding R (gas) on the Pocket no longer turns the joystick off.
 
 ## [v26.12.30.1] - 2026-12-30
 
