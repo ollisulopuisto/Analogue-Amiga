@@ -7,7 +7,7 @@ usage: build-instances.py <common_dir> <out_dir> [--per-game-settings <card>]
   card        = the SD card's root: also gives every game its own copy of the core's menu, which makes the Pocket
                 remember the settings per game. A game starts from the settings saved for the core. The copies
                 replace the core's own menu, so run this again after a core update. Saved settings are kept.
-Slot 320 = DF0, 321 = DF1 (neither is core-specific, so filenames are relative to common_dir).
+Slots 320 to 323 = DF0 to DF3: the game's disks in order, or its save disk in DF1. L + Select in a game moves the next one to DF0 (neither is core-specific, so filenames are relative to common_dir).
 """
 import argparse, json, os, re, unicodedata
 
@@ -84,7 +84,7 @@ def games(folder, prefix):
     for key, disks in sorted(groups.items()):
         yield key, [f"{prefix}/{f}" for _, f in sorted(disks)]
 
-stats = {"games": 0, "with_save": 0, "two_disk": 0}
+stats = {"games": 0, "with_save": 0, "more_disks": 0}
 for kind, sub in (("Classics", None), ("Improved", "")):
     base = os.path.join(common, kind)
     folders = [(g, os.path.join(base, g), f"{kind}/{g}") for g in listdir(base) if os.path.isdir(os.path.join(base, g))] if kind == "Classics" else [("Improved", base, "Improved")]
@@ -93,7 +93,8 @@ for kind, sub in (("Classics", None), ("Improved", "")):
             slots = [(320, disks[0])]
             save = find_save(title)
             if save: slots.append((321, save)); stats["with_save"] += 1
-            elif len(disks) > 1: slots.append((321, disks[1])); stats["two_disk"] += 1
+            elif len(disks) > 1: stats["more_disks"] += 1
+            for disk in disks[1:5 - len(slots)]: slots.append((320 + len(slots), disk))
             safe = re.sub(r'[\\/:*?"<>|]', "-", title)[:90]
             write(f"{genre}/{safe}.json", slots)
             if menu: write_menu(f"{genre}/{safe}.json")

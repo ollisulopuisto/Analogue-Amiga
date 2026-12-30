@@ -2,6 +2,16 @@
 
 Changes of this fork, newest first. Upstream is Mazamars312/Analogue-Amiga.
 
+## [v26.12.30.4] - 2026-12-30
+
+- The picture centres itself on what the game shows. Screen X-Position and
+  Screen Y-Position are gone from the menu.
+- New menu entries Aspect (Correct or Stretch) and Crop (none, 320x256, 272x256
+  or 256x240) to fill more of the screen. NTSC screens have one crop.
+- Interlaced screens are sent one field at a time.
+- The game files list up to four disks of a game.
+- From October's picture work, which never reached a release.
+
 ## [v26.12.30.3] - 2026-12-30
 
 - Games start straight from the Pocket's menu again: the core asks for a game

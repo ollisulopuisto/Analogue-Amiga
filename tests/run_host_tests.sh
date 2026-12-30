@@ -29,4 +29,13 @@ if iverilog -g2005 -o "$work/ram_request" tests/rtl/ram_request_tb.v src/fpga/co
     vvp -n "$work/ram_request" | tee "$work/ram_request.log" && grep -q "ram_request: PASS" "$work/ram_request.log"; then :; else
     echo "FAIL ram_request"; failures=$((failures + 1))
 fi
+for part in 0 1 2; do
+    (iverilog -g2012 -Ptb.PART=$part -o "$work/video_window$part" tests/rtl/video_window_tb.v src/fpga/core/Analogue_video_encoder.v &&
+        vvp -n "$work/video_window$part") > "$work/video_window$part.log" 2>&1 &
+done
+wait
+for part in 0 1 2; do
+    cat "$work/video_window$part.log"
+    grep -q "video_window $part: PASS" "$work/video_window$part.log" || { echo "FAIL video_window $part"; failures=$((failures + 1)); }
+done
 [ "$failures" -eq 0 ]

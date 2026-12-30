@@ -112,7 +112,7 @@ The core first asks for a game file (`.json`). Make them for the floppy images o
 python3 utils/build-instances.py <card>/Assets/amiga/common <card>/Assets/amiga/Mazamars312.Amiga
 ```
 
-It reads `Classics/<Genre>/*.adf` and `Improved/*.adf`, and puts disk 2 or the game's disk from `Save Disks/` in DF1. Pick `00 Boot without disk` to start from the hard disk or to insert floppies yourself.
+It reads `Classics/<Genre>/*.adf` and `Improved/*.adf`, and puts the game's other disks in DF1 to DF3. A game with a disk in `Save Disks/` gets that one in DF1. L + Select moves the next disk to DF0. Pick `00 Boot without disk` to start from the hard disk or to insert floppies yourself.
 
 Add `--per-game-settings <card>` to have the Pocket remember the menu's settings (Control Mode, CPU, screen position and so on) separately for each game. A game starts from the settings saved for the core. Each game gets a copy of the core's menu in `Presets/`, so run the script again after updating the core.
 
