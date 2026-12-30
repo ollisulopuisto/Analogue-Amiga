@@ -104,6 +104,16 @@ These can also be set to these values by selecting "Reset all to Default" in the
 * Be aware that you will need a controller to access the Menu if you want to make changes.
 * The mouse needs some more work on the clamping and timing for it to work with every mouse. The current mouse I have is a lower sensitivity mouse and I find that it works fine, but high res based mice will cause the mouse to fly off in random locations. More work will be done once the MPU has some resources changed in it.
 
+## Starting Games From the Pocket's Menu
+
+The core first asks for a game file (`.json`). Make them for the floppy images on your card with:
+
+```
+python3 utils/build-instances.py <card>/Assets/amiga/common <card>/Assets/amiga/Mazamars312.Amiga
+```
+
+It reads `Classics/<Genre>/*.adf` and `Improved/*.adf`, and puts disk 2 or the game's disk from `Save Disks/` in DF1. Pick `00 Boot without disk` to start from the hard disk or to insert floppies yourself.
+
 ## Menu Overview
 
 * **Load BIOS:** This will allow you to reload new BIOSes on the fly — will cause a reset.
