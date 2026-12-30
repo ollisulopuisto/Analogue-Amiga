@@ -8,6 +8,8 @@ Changes of this fork, newest first. Upstream is Mazamars312/Analogue-Amiga.
   first, and Library and Recents remember it. `utils/build-instances.py` makes
   one small file per game from the floppy images on the card. This was tried in
   October but never reached a release.
+- With `--per-game-settings` the script also makes the Pocket remember Control
+  Mode and the other settings separately for each game.
 - "00 Boot without disk" starts the core as before, from the hard disk if there
   is one.
 - Floppy Drive 3 is no longer in the menu, which has room for 20 entries.

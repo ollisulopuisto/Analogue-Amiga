@@ -114,6 +114,8 @@ python3 utils/build-instances.py <card>/Assets/amiga/common <card>/Assets/amiga/
 
 It reads `Classics/<Genre>/*.adf` and `Improved/*.adf`, and puts disk 2 or the game's disk from `Save Disks/` in DF1. Pick `00 Boot without disk` to start from the hard disk or to insert floppies yourself.
 
+Add `--per-game-settings <card>` to have the Pocket remember the menu's settings (Control Mode, CPU, screen position and so on) separately for each game. A game starts from the settings saved for the core. Each game gets a copy of the core's menu in `Presets/`, so run the script again after updating the core.
+
 ## Menu Overview
 
 * **Load BIOS:** This will allow you to reload new BIOSes on the fly — will cause a reset.

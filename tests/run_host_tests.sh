@@ -22,7 +22,7 @@ for result in "$work"/*.exit; do
     name="$(basename "$result" .exit)"
     if [ "$(cat "$result")" = 0 ]; then echo "PASS $name"; else echo "FAIL $name"; cat "$work/$name.log"; failures=$((failures + 1)); fi
 done
-for test in test_reverse_bits test_pocket_package test_timing_constraints test_check_timing; do
+for test in test_reverse_bits test_pocket_package test_timing_constraints test_check_timing test_build_instances; do
     python3 "tests/$test.py" || failures=$((failures + 1))
 done
 if iverilog -g2005 -o "$work/ram_request" tests/rtl/ram_request_tb.v src/fpga/core/amiga/ram_request.v &&
