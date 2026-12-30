@@ -2,6 +2,11 @@
 
 Changes of this fork, newest first. Upstream is Mazamars312/Analogue-Amiga.
 
+## [v26.12.30.2] - 2026-12-30
+
+- Driving mode: gas and brake are also on the lower triggers (R2 and L2) of a
+  docked controller. R1 and L1 still work.
+
 ## [v26.12.30.1] - 2026-12-30
 
 - Floppies load again. No release since 7 November could read one: the Amiga
